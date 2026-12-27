@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Ami</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><span class="tile">✦</span><h1 id="title">Ami</h1></header>
+<main>
+<section id="home"><div class="card hi"><h2>Welcome</h2><p>Your Ami space on the web.</p></div>
+<div class="card" id="openNotes"><h2>Notes ›</h2><p>Encrypted with your security code.</p></div></section>
+<section id="notes" hidden>
+ <div id="gate" class="card hi"><h2 id="gateTitle">Unlock notes</h2>
+  <p>Only you know this code. It is never saved, so a forgotten code cannot be recovered.</p>
+  <input id="code" type="password" autocomplete="off" placeholder="Security code (8 or more)">
+  <input id="again" type="password" autocomplete="off" placeholder="Repeat code">
+  <textarea id="paste" placeholder="Paste encrypted backup from the app (optional)"></textarea>
+  <button id="unlock" class="main">Unlock</button><p id="error"></p></div>
+ <div id="vault" hidden>
+  <div class="card"><input id="nt" placeholder="Title"><textarea id="nb" placeholder="Note"></textarea><button id="add" class="main">Add note</button></div>
+  <div id="list"></div>
+  <div class="card"><button id="export">Copy encrypted backup</button><button id="lock">Lock</button><textarea id="out" readonly hidden></textarea></div>
+ </div>
+</section>
+</main>
+<nav><button data-tab="home" class="on">⌂<br>Home</button><button data-tab="notes">☰<br>Notes</button></nav>
+<script src="app.js"></script>
+</body></html>
