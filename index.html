@@ -136,12 +136,24 @@ nav button[aria-current]{color:var(--primary);font-weight:600}
 nav .pill{position:absolute;inset:6px 6px auto;height:62px;border-radius:22px;border:1px solid color-mix(in srgb,var(--primary) 42%,transparent);background:linear-gradient(color-mix(in srgb,var(--primary) 28%,transparent),color-mix(in srgb,var(--wash) 45%,transparent));translate:0 calc(var(--i)*62px);transition:translate .28s cubic-bezier(.2,.9,.3,1)}
 
 /* home: the card sizes chosen in the app. Two columns as on the phone, four on a wide screen */
-.home{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;align-items:start}
-.cell{grid-column:span 2;display:grid;min-height:var(--h,0);container-type:inline-size;min-width:0}.cell.half{grid-column:span 1}
+.home{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}
+.cell{grid-column:span var(--w2,2);display:grid;min-height:var(--h,0);container-type:inline-size;min-width:0}
 .sum{font-size:1.375rem}.cell.half .sum,.cell.mini .sum{font-size:1rem;font-weight:500}
 .cell.half h2,.cell.mini h2{font-size:1rem;font-weight:500}.cell.mini .extra{display:none}
 @container (max-width:270px){.nowrap{flex-wrap:wrap}.nowrap>h2,.nowrap>h3{flex:1 1 auto;min-width:min-content}.sky{grid-template-columns:1fr auto}.sky>.key{grid-row:2;grid-column:1/-1}}
-@media (min-width:1000px){.home{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.panel>.row:has(>h3+.icon){flex-wrap:nowrap}
+@container (min-width:44rem){.panel:has(>.sky){grid-template-columns:repeat(3,1fr);column-gap:var(--gap)}.panel>:not(.sky){grid-column:1/-1}.panel>.sky{grid-template-columns:1fr auto;align-items:end;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--high) 60%,transparent)}.panel>.sky>:nth-child(2){grid-row:2;grid-column:1}.panel>.sky>:last-child{grid-row:1/span 2;grid-column:2;font-size:1.25rem}}
+@media (min-width:1000px){
+  html{font-size:1.0625rem}
+  .home{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cell{grid-column:span var(--w4,2)}
+  nav{padding:8px;border-radius:32px}nav button{width:84px;height:68px;border-radius:24px;font-size:.75rem;gap:4px}nav button svg.i{width:24px;height:24px}
+  nav .pill{inset:8px 8px auto;height:68px;border-radius:24px;translate:0 calc(var(--i)*68px)}
+  main{padding-inline-start:calc(var(--edge) + 124px)}
+}
+
+.latest{display:none}
+@media (min-width:1000px){.cell:not(.half,.mini) .latest{display:grid;gap:10px;margin-block-start:6px;padding-block-start:14px;border-block-start:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 
 /* tab order */
 .tabs{display:grid;gap:6px;list-style:none;padding:0}
@@ -827,14 +839,29 @@ function homePage() {
   // Card sizes as the app keeps them: 1000 and up is half width, the rest is the height.
   const sizes = Object.fromEntries(String(look().sizes || "").split(",").map(x => x.split(":")).filter(x => x.length === 2).map(([k, v]) => [k.trim(), Number(v)]).filter(([, v]) => v > 0));
   const half = k => (sizes[k] || 0) >= 1000, tall = k => (sizes[k] || 0) % 1000, mini = k => tall(k) > 0 && tall(k) <= 140;
-  const cell = k => h("div", { class: "cell" + (half(k) ? " half" : "") + (mini(k) ? " mini" : ""), style: tall(k) ? { "--h": Math.min(360, tall(k)) + "px" } : {} }, cards[k]());
+  const cell = k => h("div", { class: "cell" + (half(k) ? " half" : "") + (mini(k) ? " mini" : ""), style: { "--w2": two[k], "--w4": four[k], ...(tall(k) ? { "--h": Math.min(360, tall(k)) + "px" } : {}) } }, cards[k]());
+  // The last card of a row takes the space that is left, so no row has a hole in it.
+  const keys = order(look().home, CARDS).filter(k => k === "weather" || k === "free_game" || shows({ to_do: "tasks", transport: "rides", reader: "read", money: "money", anime: "anime" }[k]));
+  const widths = columns => {
+    const rows = [], width = {};
+    for (const k of keys) {
+      width[k] = half(k) ? 1 : 2;
+      let row = rows.find(r => r.left >= width[k]);
+      if (!row) rows.push(row = { left: columns });
+      row.left -= width[k]; row.last = k;
+    }
+    for (const r of rows) width[r.last] += r.left;
+    return width;
+  };
+  const two = widths(2), four = widths(4);
   const some = half("to_do") || mini("to_do") ? 2 : 5;
   const chip = (path, text, on) => h("a", { class: "btn chip round glass " + (on ? "on" : ""), href: "#" + path }, text), card = (path, cls, ...kids) => h("a", { class: "panel " + cls, href: "#" + path }, kids), top = (title, end) => h("div", { class: "row nowrap" }, h("h2", { class: "grow" }, title), end);
   const cards = {
     to_do: () => card("work/tasks", "", label("To do"), todo.length ? [h("p", { class: "sub" }, `${todo.length} open`), todo.slice(0, some).map(t => h("div", { style: { "padding-top": "4px" } }, h("h3", {}, t.title), h("p", { class: "tiny key" }, t.remindAt > 0 ? "Reminder " + reminder(t.remindAt) : t.dueDate ? "Due " + nice(t.dueDate) : "No date"))), todo.length > some ? h("p", { class: "small" }, `+ ${todo.length - some} more in Work`) : null] : h("h3", {}, "Nothing to do. Add tasks and reminders in Work.")),
     transport: () => card("work/rides", "hot", top("Transport", cd ? h("span", { class: "badge" }, cd) : h("span", { class: "soft" }, icon("right"))), h("p", {}, next ? `${nice(next.date)} · ${side(next)} · ${showTime(next)}` : "No upcoming ride loaded"), next?.pickup ? h("p", { class: "small soft one extra" }, next.pickup) : null, next?.driver ? h("p", { class: "small soft one extra" }, [next.driver, next.plate].filter(Boolean).join(" · ")) : null),
     reader: () => card("fun/read", "", top("Reader", books.length ? h("span", { class: "label" }, `${books.length} book${say(books.length)}`) : null), h("p", { class: "small soft one" }, books[0]?.title || "Import books in the app"), books[0] ? h("div", { class: "row nowrap extra" }, meter(books[0].chapter, books[0].chapters), h("span", { class: "tiny soft" }, `Ch. ${books[0].chapter}/${books[0].chapters}`)) : null),
-    money: () => card("life/money", "", top("Money & Savings", h("span", { class: "key num sum" }, cash(s.balance))), h("p", { class: "small soft num extra" }, `In ${cash(s.in)} · Out ${cash(s.out)} · Saved ${cash(s.kept)}`)),
+    money: () => card("life/money", "", top("Money & Savings", h("span", { class: "key num sum" }, cash(s.balance))), h("p", { class: "small soft num extra" }, `In ${cash(s.in)} · Out ${cash(s.out)} · Saved ${cash(s.kept)}`),
+      h("div", { class: "latest" }, all("money").sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3).map(e => h("div", { class: "row nowrap small" }, h("span", { class: "grow one" }, e.title), h("span", { class: "soft" }, nice(e.date, { day: "numeric", month: "short" })), h("span", { class: "num " + (e.kind === "EXPENSE" ? "warn" : "key") }, (e.kind === "INCOME" ? "+" : e.kind === "EXPENSE" ? "−" : "→ ") + cash(e.amount)))))),
     free_game: () => {
       const t = +now, games = all("freegames").filter(g => g.until > t && safeUrl(g.url || "")).sort((a, b) => a.from - b.from), on = games.filter(g => g.from <= t && !/^mystery game/i.test(g.title)), next = games.find(g => g.from > t);
       return panel("", label("Free on Epic Games"), on.map(g => h("div", { class: "stack", style: { gap: "4px" } }, h("h2", {}, g.title), h("p", { class: "small soft" }, "Until " + reminder(g.until)), h("a", { class: "btn go", href: safeUrl(g.url), target: "_blank", rel: "noopener noreferrer" }, "Get it"))),
@@ -850,7 +877,7 @@ function homePage() {
       days.slice(0, mini("weather") ? 1 : 3).map((d, i) => h("div", { class: "sky num" }, h("div", {}, h("p", {}, ["Today", "Tomorrow"][i] || nice(d.date, { weekday: "short" })), h("p", { class: "tiny soft" }, nice(d.date, { day: "numeric", month: "short" }))), h("span", { class: "key" }, `${d.rain ?? "–"}% · ${d.mm ?? "–"} mm`), h("span", {}, `${d.min}° – ${d.max}°`))))
   };
   return [h("div", { class: "chips" }, shows("rides") && chip("work/rides", next ? `Ride · ${cd || showTime(next)}` : "Transport", !!next), shows("read") && chip("fun/read", books.length ? `Reader · ${books.length}` : "Reader"), shows("money") && chip("life/money", "Balance · " + cash(s.balance)), days[0] ? h("span", { class: "btn chip round glass", style: { cursor: "default" } }, `${days[0].min}°–${days[0].max}° · ${days[0].rain ?? "–"}%`) : null),
-    h("div", { class: "home" }, order(look().home, CARDS).filter(k => k === "weather" || k === "free_game" || shows({ to_do: "tasks", transport: "rides", reader: "read", money: "money", anime: "anime" }[k])).map(cell))];
+    h("div", { class: "home" }, keys.map(cell))];
 }
 
 /* ---------- settings ---------- */
